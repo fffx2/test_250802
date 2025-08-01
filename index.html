@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 웹 타이포그래피 접근성 피드백</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+      background: #f7f5f3;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    .text-btn {
+      color: #374151;
+      text-decoration: none;
+      padding: 12px 16px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+      background: #e5e7eb;
+      font-weight: 500;
+      box-shadow: none;
+    }
+
+    .text-btn:hover {
+      background: #ffcccc;
+      color: #1f2937;
+    }
+
+    .text-btn.active {
+      background: #ffcccc;
+      color: #1f2937;
+    }
+
+    .feedback-tab {
+      padding: 12px 20px;
+      background: #e5e7eb;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+      border-radius: 6px;
+      font-weight: 500;
+      color: #374151;
+      box-shadow: none;
+    }
+
+    .feedback-tab:hover {
+      background: #ffcccc;
+      color: #1f2937;
+    }
+
+    .feedback-tab.active {
+      background: #ffcccc;
+      color: #1f2937;
+    }
+
+    .chat-message {
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .user-message {
+      background: #ffcccc;
+      color: #1f2937;
+      margin-left: 20px;
+    }
+
+    .ai-message {
+      background: #ffffff;
+      color: #374151;
+      margin-right: 20px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .ai-icon {
+      width: 24px;
+      height: 24px;
+      background: #ffcccc;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1f2937;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .user-icon {
+      width: 24px;
+      height: 24px;
+      background: #9ca3af;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    /* 리사이저 스타일 */
+    .resizer {
+      width: 8px;
+      background: #e5e7eb;
+      cursor: col-resize;
+      transition: background-color 0.2s;
+      position: relative;
+    }
+
+    .resizer:hover {
+      background: #ffcccc;
+    }
+
+    .resizer::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 3px;
+      height: 40px;
+      background: repeating-linear-gradient(to bottom,
+          #6b7280 0px,
+          #6b7280 4px,
+          transparent 4px,
+          transparent 8px);
+      opacity: 0.5;
+    }
+
+    .resizer.resizing {
+      background: #ffcccc;
+    }
+
+    /* 패널 레이아웃 */
+    .panel-container {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+    }
+
+    .panel {
+      min-width: 200px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .left-panel {
+      width: 16.666667%;
+      /* 2/12 */
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .center-panel {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .right-panel {
+      width: 25%;
+      /* 3/12 */
+      background: rgba(255, 255, 255, 0.9);
+      border-left: 1px solid #e5e7eb;
+    }
+
+    /* 버튼 스타일 - 플랫 디자인 */
+    .modern-btn {
+      background: #9ca3af;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 24px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      box-shadow: none;
+    }
+
+    .modern-btn:hover {
+      background: #ffcccc;
+      color: #1f2937;
+    }
+
+    .send-btn {
+      background: #9ca3af;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      box-shadow: none;
+    }
+
+    .send-btn:hover {
+      background: #ffcccc;
+      color: #1f2937;
+    }
+
+    /* 미리보기 탭 스타일 */
+    .preview-tab {
+      padding: 12px 20px;
+      background: #e5e7eb;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      border: none;
+      border-radius: 6px 6px 0 0;
+      font-weight: 500;
+      color: #374151;
+      box-shadow: none;
+      margin-right: 4px;
+    }
+
+    .preview-tab:hover {
+      background: #ffcccc;
+      color: #1f2937;
+    }
+
+    .preview-tab.active {
+      background: #ffcccc;
+      color: #1f2937;
+    }
+
+    /* 미리보기 컨테이너 */
+    .preview-container {
+      background: white;
+      border-radius: 0 6px 6px 6px;
+      border: 1px solid #e5e7eb;
+      overflow: hidden;
+    }
+
+    /* 모바일 미리보기 스타일 */
+    .mobile-preview {
+      width: 375px;
+      height: 667px;
+      margin: 0 auto;
+      border: 8px solid #1f2937;
+      border-radius: 25px;
+      background: #000;
+      position: relative;
+    }
+
+    .mobile-preview::before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 4px;
+      background: #374151;
+      border-radius: 2px;
+    }
+
+    .mobile-preview iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 17px;
+    }
+
+    /* 입력 필드 플랫 스타일 */
+    .flat-input {
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 12px 16px;
+      transition: border-color 0.2s ease;
+      background: white;
+      box-shadow: none;
+    }
+
+    .flat-input:focus {
+      outline: none;
+      border-color: #ffcccc;
+    }
+  </style>
+</head>
+
+<body class="h-screen overflow-hidden">
+  <div class="panel-container">
+    <!-- 왼쪽: 업로드 -->
+    <aside class="panel left-panel p-6 border-r border-gray-200 flex flex-col">
+      <h2 class="text-lg font-semibold mb-4 text-gray-800">HTML 업로드</h2>
+      <button id="fileBtn" class="mb-3 modern-btn">파일 선택</button>
+      <input type="file" id="htmlInput" accept=".html" class="hidden">
+      <button id="analyzeBtn" class="modern-btn">분석 시작</button>
+    </aside>
+
+    <!-- 리사이저 1 -->
+    <div class="resizer" data-resizer="left"></div>
+
+    <!-- 중앙: 미리보기 및 피드백 -->
+    <main class="panel center-panel p-6 overflow-y-auto">
+      <section class="mb-6">
+        <h3 class="text-lg font-semibold mb-3 text-gray-800">HTML 미리보기</h3>
+
+        <!-- 미리보기 탭 -->
+        <div class="flex mb-0">
+          <button class="preview-tab active" data-preview-tab="web">웹에서 미리보기</button>
+          <button class="preview-tab" data-preview-tab="mobile">모바일에서 미리보기</button>
+        </div>
+
+        <!-- 미리보기 컨테이너 -->
+        <div class="preview-container">
+          <div id="web-preview" class="preview-content p-4" style="display: block;">
+            <iframe id="webPreview" class="w-full h-96 border-0 rounded-lg"></iframe>
+          </div>
+          <div id="mobile-preview" class="preview-content p-8" style="display: none;">
+            <div class="mobile-preview">
+              <iframe id="mobilePreview" class="w-full h-full border-0"></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="text-lg font-semibold mb-3 text-gray-800">AI 피드백 결과</h3>
+
+        <!-- 피드백 탭 -->
+        <div class="flex gap-3 mb-4 flex-wrap">
+          <button class="feedback-tab active" data-feedback-tab="fontsize">폰트 크기</button>
+          <button class="feedback-tab" data-feedback-tab="color">컬러/배경</button>
+          <button class="feedback-tab" data-feedback-tab="contrast">명도 대비</button>
+          <button class="feedback-tab" data-feedback-tab="structure">시맨틱 구조</button>
+        </div>
+
+        <!-- 피드백 내용 -->
+        <div class="bg-white p-6 rounded-lg border border-gray-200 min-h-48">
+          <div id="fontsize-feedback" class="feedback-content active">
+            <p class="text-gray-500">폰트 크기 분석 결과가 여기에 표시됩니다.</p>
+          </div>
+          <div id="color-feedback" class="feedback-content" style="display: none;">
+            <p class="text-gray-500">컬러/배경 분석 결과가 여기에 표시됩니다.</p>
+          </div>
+          <div id="contrast-feedback" class="feedback-content" style="display: none;">
+            <p class="text-gray-500">명도 대비 분석 결과가 여기에 표시됩니다.</p>
+          </div>
+          <div id="structure-feedback" class="feedback-content" style="display: none;">
+            <p class="text-gray-500">시맨틱 구조 분석 결과가 여기에 표시됩니다.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 리사이저 2 -->
+    <div class="resizer" data-resizer="right"></div>
+
+    <!-- 오른쪽: 챗봇 + 가이드 -->
+    <aside class="panel right-panel p-6 flex flex-col gap-6">
+      <!-- 챗봇 섹션 -->
+      <div class="flex flex-col h-80">
+        <h3 class="text-lg font-semibold mb-3 text-gray-800">AI Designer Chatbot</h3>
+        <div id="chatMessages"
+          class="flex-1 overflow-y-auto border-0 rounded-lg p-3 mb-3 bg-gray-50 border border-gray-200">
+          <div class="chat-message ai-message">
+            <div class="ai-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M12 2C13.1 2 14 2.9 14 4C14 5.1 13.1 6 12 6C10.9 6 10 5.1 10 4C10 2.9 10.9 2 12 2ZM21 9V7L15 6.5V7.5C15 8.3 14.3 9 13.5 9S12 8.3 12 7.5V6.5L6 7V9C6 10 7 11 8 11V12.5C8 13.3 8.7 14 9.5 14S11 13.3 11 12.5V11H13V12.5C13 13.3 13.7 14 14.5 14S16 13.3 16 12.5V11C17 11 18 10 18 9Z" />
+              </svg>
+            </div>
+            <div>안녕하세요! WCAG 접근성에 대해 궁금한 점이 있으시면 언제든 물어보세요.</div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="chatInput" class="flex-1 flat-input text-sm" placeholder="접근성 질문을 입력하세요..." />
+          <button id="sendBtn" class="send-btn">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- WCAG 2.1 가이드 -->
+      <div class="flex-1">
+        <h3 class="text-lg font-semibold mb-3 text-gray-800">WCAG 2.1 가이드</h3>
+        <div class="flex flex-wrap gap-2 mb-4">
+          <button class="text-btn tab-toggle active" data-tab="contrast">명도 대비</button>
+          <button class="text-btn tab-toggle" data-tab="fontsize">텍스트 크기</button>
+          <button class="text-btn tab-toggle" data-tab="structure">시맨틱 구조</button>
+          <button class="text-btn tab-toggle" data-tab="color">색상 사용</button>
+          <button class="text-btn tab-toggle" data-tab="layout">레이아웃</button>
+        </div>
+
+        <div class="text-sm overflow-y-auto max-h-60 bg-white p-4 rounded-lg border border-gray-200">
+          <div id="contrast" class="tab-pane active">
+            <h4 class="font-semibold mb-2 text-gray-800">명도 대비 기준</h4>
+            <p class="mb-2"><strong>1.4.3 최소 대비:</strong> 일반 텍스트 4.5:1, 큰 텍스트 3:1</p>
+            <p class="mb-2"><strong>1.4.6 향상된 대비:</strong> 일반 텍스트 7:1, 큰 텍스트 4.5:1</p>
+            <p class="text-gray-600">• 18pt 이상 또는 14pt 굵은 글씨가 큰 텍스트</p>
+            <p class="text-gray-600">• 로고나 장식적 텍스트는 예외</p>
+          </div>
+
+          <div id="fontsize" class="tab-pane">
+            <h4 class="font-semibold mb-2 text-gray-800">텍스트 크기 기준</h4>
+            <p class="mb-2"><strong>1.4.4 텍스트 크기 조정:</strong> 200%까지 확대 가능</p>
+            <p class="mb-2"><strong>권장 최소 크기:</strong> 16px 이상</p>
+            <p class="mb-2"><strong>행간:</strong> 글꼴 크기의 1.5배 이상</p>
+            <p class="mb-2"><strong>자간:</strong> 글꼴 크기의 0.12배 이상</p>
+            <p class="text-gray-600">• 단락 간격: 글꼴 크기의 2배 이상</p>
+          </div>
+
+          <div id="structure" class="tab-pane">
+            <h4 class="font-semibold mb-2 text-gray-800">시맨틱 구조</h4>
+            <p class="mb-2"><strong>1.3.1 정보와 관계:</strong> 적절한 마크업 사용</p>
+            <p class="mb-2"><strong>2.4.6 제목과 레이블:</strong> 명확한 헤딩 구조</p>
+            <p class="mb-2"><strong>헤딩 순서:</strong> h1 → h2 → h3 순차적 사용</p>
+            <p class="text-gray-600">• nav, main, section, article 등 시맨틱 태그 활용</p>
+            <p class="text-gray-600">• 목록은 ul, ol, dl 태그 사용</p>
+          </div>
+
+          <div id="color" class="tab-pane">
+            <h4 class="font-semibold mb-2 text-gray-800">색상 사용</h4>
+            <p class="mb-2"><strong>1.4.1 색상 사용:</strong> 색상만으로 정보 전달 금지</p>
+            <p class="mb-2"><strong>보완 방법:</strong> 텍스트, 아이콘, 패턴 함께 사용</p>
+            <p class="text-gray-600">• 링크는 밑줄이나 다른 시각적 표시 추가</p>
+            <p class="text-gray-600">• 에러 메시지는 색상 + 텍스트 설명</p>
+          </div>
+
+          <div id="layout" class="tab-pane">
+            <h4 class="font-semibold mb-2 text-gray-800">레이아웃</h4>
+            <p class="mb-2"><strong>1.4.10 리플로우:</strong> 400% 확대 시 2차원 스크롤 없이</p>
+            <p class="mb-2"><strong>2.4.3 포커스 순서:</strong> 논리적인 탭 순서</p>
+            <p class="text-gray-600">• 모바일 뷰포트 320px에서 가로 스크롤 없어야 함</p>
+            <p class="text-gray-600">• 중요한 요소는 스크롤 없이 보여야 함</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    let chatHistory = [];
+    let isResizing = false;
+    let currentResizer = null;
+
+    // 페이지 로드 시 초기화
+    document.addEventListener('DOMContentLoaded', function () {
+      console.log('DOM loaded');
+      initResizers();
+
+      // 미리보기 탭 이벤트 다시 등록
+      setTimeout(() => {
+        document.querySelectorAll('[data-preview-tab]').forEach(btn => {
+          btn.addEventListener('click', handlePreviewTabClick);
+        });
+      }, 100);
+    });
+
+    function handlePreviewTabClick(e) {
+      const btn = e.target;
+      console.log('Preview tab clicked:', btn.dataset.previewTab);
+
+      // 탭 버튼 활성화
+      document.querySelectorAll('[data-preview-tab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      // 컨텐츠 전환
+      const webPreview = document.getElementById('web-preview');
+      const mobilePreview = document.getElementById('mobile-preview');
+
+      if (btn.dataset.previewTab === 'web') {
+        webPreview.style.display = 'block';
+        mobilePreview.style.display = 'none';
+      } else if (btn.dataset.previewTab === 'mobile') {
+        webPreview.style.display = 'none';
+        mobilePreview.style.display = 'block';
+      }
+    }
+
+    // 패널 리사이징 기능
+    function initResizers() {
+      const resizers = document.querySelectorAll('.resizer');
+      const container = document.querySelector('.panel-container');
+      const leftPanel = document.querySelector('.left-panel');
+      const centerPanel = document.querySelector('.center-panel');
+      const rightPanel = document.querySelector('.right-panel');
+
+      resizers.forEach(resizer => {
+        resizer.addEventListener('mousedown', (e) => {
+          isResizing = true;
+          currentResizer = resizer;
+          resizer.classList.add('resizing');
+          document.addEventListener('mousemove', handleResize);
+          document.addEventListener('mouseup', stopResize);
+          e.preventDefault();
+        });
+      });
+
+      function handleResize(e) {
+        if (!isResizing || !currentResizer) return;
+
+        const containerRect = container.getBoundingClientRect();
+        const mouseX = e.clientX - containerRect.left;
+        const containerWidth = containerRect.width;
+        const resizerWidth = 8; // 리사이저 너비
+
+        if (currentResizer.dataset.resizer === 'left') {
+          // 왼쪽 리사이저: 좌측 패널 크기 조정
+          const leftWidth = Math.max(200, Math.min(mouseX - resizerWidth, containerWidth * 0.4));
+          const leftPercentage = (leftWidth / containerWidth) * 100;
+
+          leftPanel.style.width = `${leftPercentage}%`;
+
+        } else if (currentResizer.dataset.resizer === 'right') {
+          // 오른쪽 리사이저: 우측 패널 크기 조정
+          const rightWidth = Math.max(200, Math.min(containerWidth - mouseX - resizerWidth, containerWidth * 0.4));
+          const rightPercentage = (rightWidth / containerWidth) * 100;
+
+          rightPanel.style.width = `${rightPercentage}%`;
+        }
+      }
+
+      function stopResize() {
+        isResizing = false;
+        if (currentResizer) {
+          currentResizer.classList.remove('resizing');
+          currentResizer = null;
+        }
+        document.removeEventListener('mousemove', handleResize);
+        document.removeEventListener('mouseup', stopResize);
+      }
+    }
+
+    // 파일 선택
+    document.getElementById('fileBtn').addEventListener('click', () => {
+      document.getElementById('htmlInput').click();
+    });
+
+    // 분석 시작 - mock
+    // document.getElementById('analyzeBtn').addEventListener('click', () => {
+    //   const file = document.getElementById('htmlInput').files[0];
+    //   const webPreview = document.getElementById('webPreview');
+    //   const mobilePreview = document.getElementById('mobilePreview');
+
+    //   if (!file || file.type !== 'text/html') {
+    //     showFeedback('fontsize', '<p class="text-red-600">유효한 HTML 파일을 업로드하세요.</p>');
+    //     return;
+    //   }
+
+    //   const reader = new FileReader();
+    //   reader.onload = (e) => {
+    //     const html = e.target.result;
+    //     // 웹과 모바일 미리보기 모두에 동일한 HTML 로드
+    //     webPreview.srcdoc = html;
+    //     mobilePreview.srcdoc = html;
+
+    //     // 각 카테고리별로 분석 시작
+    //     analyzeFontsize(html);
+    //     analyzeColor(html);
+    //     analyzeContrast(html);
+    //     analyzeStructure(html);
+    //   };
+    //   reader.readAsText(file);
+    // });
+
+    document.getElementById('analyzeBtn').addEventListener('click', () => {
+      const file = document.getElementById('htmlInput').files[0];
+      const webPreview = document.getElementById('webPreview');
+      const mobilePreview = document.getElementById('mobilePreview');
+
+      if (!file || file.type !== 'text/html') {
+        showFeedback('fontsize', '<p class="text-red-600">유효한 HTML 파일을 업로드하세요.</p>');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const html = e.target.result;
+        webPreview.srcdoc = html;
+        mobilePreview.srcdoc = html;
+
+        // 로딩 상태
+        ['fontsize', 'color', 'contrast', 'structure'].forEach(key => {
+          showFeedback(key, '⏳ 분석 중...');
+        });
+
+        const formData = new FormData();
+        const blob = new Blob([html], { type: 'text/html' });
+        formData.append('html', blob, file.name);
+
+        fetch('http://localhost:3000/analyze', {
+          method: 'POST',
+          body: formData
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (!data.success) {
+              throw new Error(data.message || '알 수 없는 오류');
+            }
+            const feedback = data.feedback;
+            showFeedback('fontsize', data.feedback.fontsize);  // HTML로 들어옴
+            showFeedback('color', data.feedback.color);
+            showFeedback('contrast', data.feedback.contrast);
+            showFeedback('structure', data.feedback.structure);
+          })
+          .catch(err => {
+            console.error(err);
+            ['fontsize', 'color', 'contrast', 'structure'].forEach(key => {
+              showFeedback(key, `❌ 오류: ${err.message}`);
+            });
+          });
+      };
+
+      reader.readAsText(file);
+    });
+
+    // 피드백 분석 함수들
+    function analyzeFontsize(html) {
+      showFeedback('fontsize', '⏳ 폰트 크기 분석 중...');
+
+      // 실제 API 호출 대신 시뮬레이션
+      setTimeout(() => {
+        const feedback = `
+          <h4 class="font-semibold mb-2">폰트 크기 분석 결과</h4>
+          <div class="space-y-2">
+            <p class="text-green-600">✓ 기본 텍스트: 16px 이상 권장 기준 충족</p>
+            <p class="text-yellow-600">⚠ 일부 작은 텍스트: 14px 발견 (개선 권장)</p>
+            <p class="text-blue-600">ℹ 200% 확대 테스트: 레이아웃 유지됨</p>
+            <div class="mt-3 p-2 bg-blue-50 rounded">
+              <strong>개선 제안:</strong> 최소 폰트 크기를 16px로 설정하고, 행간을 1.5배 이상으로 조정하세요.
+            </div>
+          </div>
+        `;
+        showFeedback('fontsize', feedback);
+      }, 1500);
+    }
+
+    function analyzeColor(html) {
+      showFeedback('color', '⏳ 컬러/배경 분석 중...');
+
+      setTimeout(() => {
+        const feedback = `
+          <h4 class="font-semibold mb-2">컬러/배경 분석 결과</h4>
+          <div class="space-y-2">
+            <p class="text-green-600">✓ 배경색과 텍스트 색상 조합 양호</p>
+            <p class="text-red-600">✗ 링크 색상만으로 구분: 밑줄 추가 필요</p>
+            <p class="text-yellow-600">⚠ 일부 버튼의 호버 상태 불분명</p>
+            <div class="mt-3 p-2 bg-red-50 rounded">
+              <strong>필수 개선:</strong> 색상 외에 텍스트나 아이콘으로 정보를 보완하세요.
+            </div>
+          </div>
+        `;
+        showFeedback('color', feedback);
+      }, 2000);
+    }
+
+    function analyzeContrast(html) {
+      showFeedback('contrast', '⏳ 명도 대비 분석 중...');
+
+      setTimeout(() => {
+        const feedback = `
+          <h4 class="font-semibold mb-2">명도 대비 분석 결과</h4>
+          <div class="space-y-2">
+            <p class="text-green-600">✓ 메인 텍스트: 4.8:1 (AA 기준 통과)</p>
+            <p class="text-red-600">✗ 작은 회색 텍스트: 3.2:1 (기준 미달)</p>
+            <p class="text-yellow-600">⚠ 버튼 텍스트: 4.1:1 (개선 권장)</p>
+            <div class="mt-3 p-2 bg-green-50 rounded">
+              <strong>전체 등급: AA 부분 충족</strong><br>
+              AAA 등급 달성을 위해 모든 텍스트 7:1 이상 권장
+            </div>
+          </div>
+        `;
+        showFeedback('contrast', feedback);
+      }, 2500);
+    }
+
+    function analyzeStructure(html) {
+      showFeedback('structure', '⏳ 시맨틱 구조 분석 중...');
+
+      setTimeout(() => {
+        const feedback = `
+          <h4 class="font-semibold mb-2">시맨틱 구조 분석 결과</h4>
+          <div class="space-y-2">
+            <p class="text-green-600">✓ 헤딩 태그 순서: 올바른 계층 구조</p>
+            <p class="text-yellow-600">⚠ 일부 div 태그: section으로 변경 권장</p>
+            <p class="text-red-600">✗ 네비게이션 영역: nav 태그 누락</p>
+            <p class="text-blue-600">ℹ alt 속성: 대부분 이미지에 적절히 설정됨</p>
+            <div class="mt-3 p-2 bg-yellow-50 rounded">
+              <strong>개선 제안:</strong> nav, main, section 등 HTML5 시맨틱 태그를 더 적극 활용하세요.
+            </div>
+          </div>
+        `;
+        showFeedback('structure', feedback);
+      }, 3000);
+    }
+
+    function showFeedback(category, content) {
+      // 여기다가 하면 될거 같은데?
+
+
+
+      document.getElementById(`${category}-feedback`).innerHTML = content;
+    }
+
+    // 미리보기 탭 전환
+    document.querySelectorAll('[data-preview-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        console.log('Preview tab clicked:', btn.dataset.previewTab);
+
+        // 탭 버튼 활성화
+        document.querySelectorAll('[data-preview-tab]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // 컨텐츠 전환
+        const webPreview = document.getElementById('web-preview');
+        const mobilePreview = document.getElementById('mobile-preview');
+
+        if (btn.dataset.previewTab === 'web') {
+          webPreview.style.display = 'block';
+          mobilePreview.style.display = 'none';
+        } else if (btn.dataset.previewTab === 'mobile') {
+          webPreview.style.display = 'none';
+          mobilePreview.style.display = 'block';
+        }
+      });
+    });
+
+    // 피드백 탭 전환
+    document.querySelectorAll('[data-feedback-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        // 탭 버튼 활성화
+        document.querySelectorAll('[data-feedback-tab]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // 컨텐츠 전환
+        document.querySelectorAll('.feedback-content').forEach(content => {
+          content.style.display = 'none';
+        });
+        document.getElementById(`${btn.dataset.feedbackTab}-feedback`).style.display = 'block';
+      });
+    });
+
+    // 챗봇 기능
+    function addChatMessage(message, isUser = false) {
+      const chatMessages = document.getElementById('chatMessages');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `chat-message ${isUser ? 'user-message' : 'ai-message'}`;
+
+      if (isUser) {
+        messageDiv.innerHTML = `
+          <div class="user-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+            </svg>
+          </div>
+          <div>${message}</div>
+        `;
+      } else {
+        messageDiv.innerHTML = `
+          <div class="ai-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C13.1 2 14 2.9 14 4C14 5.1 13.1 6 12 6C10.9 6 10 5.1 10 4C10 2.9 10.9 2 12 2ZM21 9V7L15 6.5V7.5C15 8.3 14.3 9 13.5 9S12 8.3 12 7.5V6.5L6 7V9C6 10 7 11 8 11V12.5C8 13.3 8.7 14 9.5 14S11 13.3 11 12.5V11H13V12.5C13 13.3 13.7 14 14.5 14S16 13.3 16 12.5V11C17 11 18 10 18 9Z"/>
+            </svg>
+          </div>
+          <div>${message}</div>
+        `;
+      }
+
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const message = input.value.trim();
+
+      if (!message) return;
+
+      // 사용자 메시지 추가
+      addChatMessage(message, true);
+      input.value = '';
+
+      // AI 응답 시뮬레이션
+      setTimeout(() => {
+        const responses = [
+          "WCAG 2.1 기준에 따르면, 텍스트와 배경의 명도 대비는 최소 4.5:1을 유지해야 합니다.",
+          "접근성을 위해서는 색상만으로 정보를 전달하지 말고, 텍스트나 아이콘을 함께 사용하세요.",
+          "폰트 크기는 최소 16px 이상을 권장하며, 사용자가 200%까지 확대할 수 있어야 합니다.",
+          "시맨틱 HTML을 사용하여 스크린 리더 사용자도 콘텐츠 구조를 이해할 수 있도록 하세요.",
+          "헤딩 태그(h1-h6)는 순서대로 사용하여 논리적인 문서 구조를 만드세요."
+        ];
+        const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+        addChatMessage(randomResponse);
+      }, 1000);
+    }
+
+    // 엔터키로 메시지 전송
+    document.getElementById('chatInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendChatMessage();
+      }
+    });
+
+    // 전송 버튼 클릭
+    document.getElementById('sendBtn').addEventListener('click', sendChatMessage);
+
+    // WCAG 가이드 탭 전환
+    document.querySelectorAll('.tab-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        // 탭 버튼 활성화
+        document.querySelectorAll('.tab-toggle').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // 탭 내용 전환
+        document.querySelectorAll('.tab-pane').forEach(tab => tab.classList.remove('active'));
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+  </script>
+</body>
+
+</html>
